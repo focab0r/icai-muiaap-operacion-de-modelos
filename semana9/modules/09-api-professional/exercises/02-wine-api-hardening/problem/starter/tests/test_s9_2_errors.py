@@ -58,7 +58,7 @@ def test_malformed_json_returns_400(client: TestClient) -> None:
         content=b'{"features": ',
         headers={"Content-Type": "application/json"},
     )
-
+    print(response.json())
     body = assert_error_envelope(response, 400, "invalid_json")
     assert "fields" not in body["error"]
 
