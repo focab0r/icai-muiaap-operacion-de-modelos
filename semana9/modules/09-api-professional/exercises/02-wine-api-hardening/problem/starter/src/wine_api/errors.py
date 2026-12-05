@@ -7,7 +7,6 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic_core import ErrorDetails
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from wine_api.request_id import REQUEST_ID_HEADER, current_request_id
@@ -78,19 +77,17 @@ async def handle_validation_error(
         if elem["type"] == "json_invalid":
             return error_response(request, 400, ErrorCode.INVALID_JSON, "Invalid JSON")
         else:
-            fieldErrors_list.append(FieldError(field=field_path(elem["loc"]), message="Input should be a valid number"))
+            fieldErrors_list.append(FieldError(field=field_path(elem["loc"]), 
+                message="Input should be a valid number"))
 
-    return error_response(request, 422, ErrorCode.VALIDATION_ERROR, "Invalid fields", fieldErrors_list)
+    return error_response(request, 422, ErrorCode.VALIDATION_ERROR, "Invalid fields",
+        fieldErrors_list)
 
 
 
 async def handle_api_error(request: Request, exc: WineApiError) -> JSONResponse:
     # S9.2b: traduce cualquier WineApiError usando los atributos de clase
     # `status_code`, `code` y `message`. Una línea con `error_response`.
-    d = {
-        "code": exc.code,
-        "error_response": exc.message
-    }
     return error_response(request, 503, ErrorCode.MODEL_UNAVAILABLE, exc.message)
 
 
@@ -111,7 +108,9 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
     # S9.2d: último recurso. Registra el detalle con `logger.exception`
     # (incluye el request_id) y devuelve 500 `internal_error` con un mensaje
     # genérico. El texto de `exc` nunca sale en la respuesta.
-    logger.exception(f"Exception in the request {current_request_id(request)}: {exc.args}")
+    logger.exception(
+        f"Exception in the request {current_request_id(request)}: {exc.args}"
+        )
     return error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal error")
 
 

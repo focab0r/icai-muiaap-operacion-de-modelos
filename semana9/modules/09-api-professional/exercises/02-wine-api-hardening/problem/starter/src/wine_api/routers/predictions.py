@@ -1,12 +1,9 @@
-from dataclasses import asdict
-from datetime import datetime, timezone
-
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
-from wine_api.schemas import PredictionRequest, PredictionResponse, ErrorResponse, Prediction
 from wine_api.schemas import (
     VALID_FEATURES_EXAMPLE,
     ErrorResponse,
@@ -55,14 +52,22 @@ PREDICTION_EXAMPLES = {
 @router.post("/v1/predictions",
     tags=["predictions"],
     summary="Predict wine quality",
-    responses={503: {"model": ErrorResponse, "description": "Common 500 error to indicate there is a problem in the server"},
+    responses={
+        503: {
+            "model": ErrorResponse,
+            "description": "Common error to indicate there is a problem in the server"
+            },
         400: {"model": ErrorResponse, "description": "Bad request from the client"},
-        422: {"model": ErrorResponse, "description": "Unable to process the request because the request is malformed"}},
+        422: {
+            "model": ErrorResponse,
+            "description": "Unable to process the request because it is malformed"
+            }
+        },
     response_description=(
         "Public prediction (quality band, confidence and versions), plus the "
         "`request_id` and the UTC time it was served."
     ),
-    description="Predict the quality band of a red wine from its physicochemical features"
+    description="Predict the quality band of a red wine from its features"
     )
 def create_prediction(
     payload: Annotated[PredictionRequest, Body(openapi_examples=PREDICTION_EXAMPLES)],
@@ -76,7 +81,11 @@ def create_prediction(
     # `openapi_examples=`; usa VALID_FEATURES_EXAMPLE como base.
     output = predictor.predict(payload.features)
     p = Prediction.model_validate(output, from_attributes=True)
-    pr = PredictionResponse(prediction=p, request_id=request_id, served_at=datetime.now(timezone.utc))
+    pr = PredictionResponse(
+        prediction=p,
+        request_id=request_id,
+        served_at=datetime.now(UTC)
+        )
     # S9.1e: este dict expone `raw_score` y la confianza sin redondear.
     # Declara `-> PredictionResponse` y construye el modelo; para pasar de la
     # dataclass ModelOutput a Prediction investiga `from_attributes=True`.

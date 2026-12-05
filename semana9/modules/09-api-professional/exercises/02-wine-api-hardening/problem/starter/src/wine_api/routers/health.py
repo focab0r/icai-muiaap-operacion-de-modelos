@@ -1,8 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
 from wine_api.errors import ModelUnavailableError
-from wine_api.schemas import HealthResponse, ErrorResponse  # noqa: F401 - pista para S9.1d
+from wine_api.schemas import ErrorResponse, HealthResponse  # noqa: F401 - pista para S9.1d
 
 SERVICE_NAME = "wine-quality-prediction"
 
@@ -17,7 +17,12 @@ router = APIRouter()
     tags=["health"],
     summary="Check the health of the server",
     response_description="Successful Response",
-    responses={503: {"model": ErrorResponse, "description": "Common 500 error to indicate there is a problem in the server"}},
+    responses={
+        503: {
+            "model": ErrorResponse,
+            "description": "Common error to indicate there is a problem in the server"
+            }
+        },
     description="Check if the system is up and working fine"
     )
 def read_health(predictor: PredictorDep, request_id: RequestIdDep):

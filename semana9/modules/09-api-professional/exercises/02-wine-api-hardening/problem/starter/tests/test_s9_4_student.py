@@ -4,13 +4,14 @@ Cada test empieza en rojo con `pytest.fail`. Sustituye esa línea por el test
 real; la entrega se considera completa cuando toda la suite está en verde.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
-from pathlib import Path
-import json
-from wine_api.export_openapi import render_openapi
 
 from wine_api.dependencies import get_predictor  # noqa: F401 - pista S9.4a
+from wine_api.export_openapi import render_openapi
 from wine_api.predictor import UnavailablePredictor  # noqa: F401 - pista S9.4a
 
 

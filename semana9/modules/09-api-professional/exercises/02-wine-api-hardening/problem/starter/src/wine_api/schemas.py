@@ -15,8 +15,6 @@ from pydantic import (  # noqa: F401 - pistas para S9.1
     field_serializer,
 )
 
-from wine_api import request_id
-
 VALID_FEATURES_EXAMPLE = {
     "fixed_acidity": 7.4,
     "volatile_acidity": 0.7,
@@ -46,7 +44,11 @@ class WineFeatures(BaseModel):
     residual_sugar: float = Field(ge=0, le=20, description="Azucar residual")
     chlorides: float = Field(ge=0, le=1, description="Lo que sea")
     free_sulfur_dioxide: float = Field(ge=0, le=100, description="Dióxido de sulfuro")
-    total_sulfur_dioxide: float = Field(ge=0, le=300, description="Dióxido de sulfuro total")
+    total_sulfur_dioxide: float = Field(
+        ge=0,
+        le=300,
+        description="Dióxido de sulfuro total"
+        )
     density: float = Field(ge=0.98, le=1.01, description="Densidad")
     ph: float = Field(ge=2.5, le=4.5, description="ph")
     sulphates: float = Field(ge=0, le=3, description="Sulfatos")

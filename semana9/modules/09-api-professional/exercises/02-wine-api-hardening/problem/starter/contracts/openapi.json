@@ -271,7 +271,7 @@
     }
   },
   "info": {
-    "description": "API demo to test how Flask works. request_id is a unique code for each request",
+    "description": "API to predict wine. request_id is a unique code for each request",
     "summary": "API demo",
     "title": "Wine Quality API",
     "version": "1.1.0"
@@ -299,7 +299,7 @@
                 }
               }
             },
-            "description": "Common 500 error to indicate there is a problem in the server"
+            "description": "Common error to indicate there is a problem in the server"
           }
         },
         "summary": "Check the health of the server",
@@ -310,7 +310,7 @@
     },
     "/v1/predictions": {
       "post": {
-        "description": "Predict the quality band of a red wine from its physicochemical features",
+        "description": "Predict the quality band of a red wine from its features",
         "operationId": "create_prediction_v1_predictions_post",
         "requestBody": {
           "content": {
@@ -428,7 +428,7 @@
                 }
               }
             },
-            "description": "Unable to process the request because the request is malformed"
+            "description": "Unable to process the request because it is malformed"
           },
           "503": {
             "content": {
@@ -438,7 +438,7 @@
                 }
               }
             },
-            "description": "Common 500 error to indicate there is a problem in the server"
+            "description": "Common error to indicate there is a problem in the server"
           }
         },
         "summary": "Predict wine quality",
