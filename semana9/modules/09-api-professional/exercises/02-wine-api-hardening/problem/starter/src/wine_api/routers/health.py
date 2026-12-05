@@ -1,28 +1,35 @@
 from fastapi import APIRouter, HTTPException
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
-from wine_api.schemas import HealthResponse  # noqa: F401 - pista para S9.1d
+from wine_api.errors import ModelUnavailableError
+from wine_api.schemas import HealthResponse, ErrorResponse  # noqa: F401 - pista para S9.1d
 
 SERVICE_NAME = "wine-quality-prediction"
 
-# TODO S9.3a: declara `tags=["health"]` en el router, no en include_router().
+# S9.3a: declara `tags=["health"]` en el router, no en include_router().
 router = APIRouter()
 
 
-# TODO S9.3b: añade `summary=`, `response_description=` y un docstring que diga
+# S9.3b: añade `summary=`, `response_description=` y un docstring que diga
 # cuándo usar el endpoint y qué significa un 503. Documenta el 503 con
 # `responses={503: {"model": ErrorResponse, "description": ...}}`.
-@router.get("/health")
+@router.get("/health",
+    tags=["health"],
+    summary="Check the health of the server",
+    response_description="Successful Response",
+    responses={503: {"model": ErrorResponse, "description": "Common 500 error to indicate there is a problem in the server"}},
+    description="Check if the system is up and working fine"
+    )
 def read_health(predictor: PredictorDep, request_id: RequestIdDep):
-    # TODO S9.2f: sustituye el HTTPException por `ModelUnavailableError`: el
+    # S9.2f: sustituye el HTTPException por `ModelUnavailableError`: el
     # dominio no debería saber de HTTP y el manejador produce el sobre común.
     if not predictor.is_ready():
-        raise HTTPException(status_code=503, detail="Model not ready")
-    # TODO S9.1d: declara `-> HealthResponse` y devuelve una instancia.
-    return {
-        "status": "ok",
-        "service": SERVICE_NAME,
-        "model_status": "ready",
-        "model_version": predictor.model_version,
-        "request_id": request_id,
-    }
+        raise ModelUnavailableError()
+    # S9.1d: declara `-> HealthResponse` y devuelve una instancia.
+    h = HealthResponse(
+        status="ok",
+        service=SERVICE_NAME,
+        model_status="ready",
+        model_version=predictor.model_version,
+        request_id=request_id)
+    return h
