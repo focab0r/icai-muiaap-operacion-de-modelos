@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends  # noqa: F401 - pista para S10.3d
 
 from wine_api.dependencies import RequestIdDep, SettingsDep  # noqa: F401
 from wine_api.rate_limit import RateLimiterDep  # noqa: F401 - pista para S10.3d
-from wine_api.schemas import ClientUsage, UsageResponse, ErrorResponse  # noqa: F401
+from wine_api.schemas import ClientUsage, ErrorResponse, UsageResponse  # noqa: F401
 from wine_api.security import require_scope
 
 # S10.3d: protege este router con el scope `admin` (a nivel de

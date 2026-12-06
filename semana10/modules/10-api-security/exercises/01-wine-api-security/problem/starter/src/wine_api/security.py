@@ -16,9 +16,9 @@ from typing import Annotated
 
 from fastapi import Security
 from fastapi.security import APIKeyHeader  # noqa: F401 - pista para S10.2d
-from wine_api.errors import AuthenticationError, PermissionDeniedError
 
 from wine_api.dependencies import RequestIdDep, SettingsDep
+from wine_api.errors import AuthenticationError, PermissionDeniedError
 from wine_api.settings import Scope
 
 logger = logging.getLogger("wine_api.security")

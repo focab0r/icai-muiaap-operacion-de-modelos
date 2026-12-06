@@ -3,8 +3,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends
 
-from wine_api.security import authenticate_client, require_scope
-
 from wine_api.dependencies import PredictorDep, RequestIdDep
 from wine_api.rate_limit import enforce_rate_limit
 from wine_api.schemas import (
@@ -14,6 +12,7 @@ from wine_api.schemas import (
     PredictionRequest,
     PredictionResponse,
 )
+from wine_api.security import require_scope
 
 PREDICTION_EXAMPLES = {
     "valid": {

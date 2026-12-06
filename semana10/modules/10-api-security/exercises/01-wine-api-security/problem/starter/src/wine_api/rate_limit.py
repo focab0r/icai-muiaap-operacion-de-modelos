@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Request, Response  # noqa: F401 - pista para S10.4c
-from wine_api.errors import RateLimitExceededError
 
+from wine_api.errors import RateLimitExceededError
 from wine_api.security import ClientDep
 
 logger = logging.getLogger("wine_api.rate_limit")
