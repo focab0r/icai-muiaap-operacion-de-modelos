@@ -17,11 +17,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Scope = Literal["predict", "admin"]
 
-
 class ClientConfig(BaseModel):
     """Credencial, permisos y cuota de un cliente de la API."""
-
-    # TODO S10.1a: declara los tres campos de un cliente:
+    # S10.1a: declara los tres campos de un cliente:
     # - `key`: la API key. ¿Qué tipo de Pydantic evita que aparezca en un
     #   `repr`, en un `print` o en un log? Investiga `SecretStr` y cómo se lee
     #   su valor cuando de verdad lo necesitas.
@@ -29,6 +27,11 @@ class ClientConfig(BaseModel):
     # - `rate_limit_per_minute`: entero estrictamente positivo, 60 por defecto
     #   (`Field` con una restricción numérica).
     # Comprobación: tests/test_s10_1_settings.py (repr y configuración inválida).
+    key:                    SecretStr = Field(min_length=0)
+    scopes:                 list[Scope]
+    rate_limit_per_minute:  int = Field(gt=0, default=60)
+
+
 
 
 class Settings(BaseSettings):
@@ -40,7 +43,18 @@ class Settings(BaseSettings):
 
     mode: Literal["ready", "unavailable"] = "ready"
 
-    # TODO S10.1b: añade el resto de la configuración con valores por defecto
+    clients:        dict[str, ClientConfig] = Field(default={})
+    cors_origins:   list[str] = Field(default=["http://localhost:8501"])
+    docs_enabled:   bool = Field(default=True)
+
+    @field_validator("cors_origins")
+    @classmethod
+    def reject_wildcard_origin(cls, origins: list[str]) -> list[str]:
+        if "*" in origins:
+            raise ValueError("CORS origins must be listed explicitly, not '*'")
+        return origins
+
+    # S10.1b: añade el resto de la configuración con valores por defecto
     # SEGUROS (la API debe arrancar sin `.env`, pero sin abrir nada):
     # - `clients`: diccionario nombre -> ClientConfig, vacío por defecto. Sin
     #   clientes no hay claves válidas: es la decisión «fail closed».

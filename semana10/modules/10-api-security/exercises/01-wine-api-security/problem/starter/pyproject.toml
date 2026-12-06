@@ -39,3 +39,9 @@ line-length = 88
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "FAST"]
+
+[tool.pyright]
+venvPath='.'
+venv=".venv"
+extraPaths = ["src", "tests"]
+pythonVersion = "3.12"

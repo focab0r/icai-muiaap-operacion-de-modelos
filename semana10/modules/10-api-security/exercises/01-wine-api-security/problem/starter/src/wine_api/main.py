@@ -20,20 +20,22 @@ from wine_api.settings import Settings
 # Después regenera el contrato (S10.6c):
 #   uv run python -m wine_api.export_openapi && git diff contracts/openapi.json
 # Comprobación: tests/test_s10_6_openapi.py
-API_VERSION = "1.1.0"
+API_VERSION = "2.0.0"
 
 API_DESCRIPTION = """
 Servicio de inferencia del proyecto **Wine Quality** de Operación de Modelos.
 
+- `/v1/*` exige `X-API-Key`: sin clave válida, `401`; sin scope, `403`.
+- Cuota por cliente y minuto: al superarla, `429` con `Retry-After`.
+- Errores con el sobre `ErrorResponse`; programa contra `error.code`.
+- `GET /health` es público.
 - Todas las respuestas incluyen `request_id` y la cabecera `X-Request-Id`.
-- Todos los errores comparten el sobre `ErrorResponse`; programa contra
-  `error.code`, no contra `error.message`.
-- La predicción es determinista y docente: no es una garantía de calidad.
 """
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Disponibilidad del servicio y del modelo."},
     {"name": "predictions", "description": "Inferencia de calidad de vino tinto."},
+    {"name": "admin", "description": "Consumo por cliente (scope `admin`)."},
 ]
 
 
@@ -55,6 +57,7 @@ def create_app(
     # `/openapi.json` deben responder 404. Investiga los parámetros `docs_url`,
     # `redoc_url` y `openapi_url` de `FastAPI(...)`. ¿Desactivar la
     # documentación protege la API o solo reduce lo que se anuncia?
+    docs = settings.docs_enabled
     app = FastAPI(
         title="Wine Quality API",
         version=API_VERSION,
@@ -62,11 +65,22 @@ def create_app(
         description=API_DESCRIPTION,
         openapi_tags=OPENAPI_TAGS,
         lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
     )
     app.state.settings = settings
     app.state.rate_limiter = rate_limiter or FixedWindowRateLimiter()
 
     app.middleware("http")(request_id_middleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "X-API-Key"],
+        allow_credentials=False,
+        expose_headers=["X-Request-Id", "Retry-After", "X-RateLimit-Remaining"],
+    )
     # TODO S10.5a: añade `CORSMiddleware` con los orígenes de
     # `settings.cors_origins` (nunca "*"), solo los métodos y cabeceras que usa
     # el front (`Content-Type` y `X-API-Key`), sin credenciales, y expón

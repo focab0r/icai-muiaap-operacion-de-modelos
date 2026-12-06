@@ -26,6 +26,11 @@ class WineApiError(Exception):
     status_code = 500
     code = ErrorCode.INTERNAL_ERROR
     message = "Unexpected server error"
+    default_headers: dict[str, str] = {}
+
+    def __init__(self, headers: dict[str, str] | None = None) -> None:
+        super().__init__(self.message)
+        self.headers = {**self.default_headers, **(headers or {})}
 
     # TODO S10.2b: algunos errores necesitan cabeceras propias: el 401 lleva
     # `WWW-Authenticate: ApiKey` y el 429 lleva `Retry-After`, cuyo valor
@@ -42,14 +47,37 @@ class ModelUnavailableError(WineApiError):
     code = ErrorCode.MODEL_UNAVAILABLE
     message = "The prediction model is not ready"
 
+class AuthenticationError(WineApiError):
+    status_code = 401
+    code = ErrorCode.UNAUTHORIZED
+    message = "Missing or invalid API key"
+    default_headers = {"WWW-Authenticate": "ApiKey"}
 
-# TODO S10.2c: crea `AuthenticationError` (401, `ErrorCode.UNAUTHORIZED`,
+# S10.2c: crea `AuthenticationError` (401, `ErrorCode.UNAUTHORIZED`,
 # cabecera `WWW-Authenticate: ApiKey`). Usa el mismo mensaje cuando falta la
 # clave y cuando es incorrecta: ¿qué ganaría un atacante si fueran distintos?
-#
-# TODO S10.3a: crea `PermissionDeniedError` (403, `ErrorCode.FORBIDDEN`).
-#
-# TODO S10.4a: crea `RateLimitExceededError` (429, `ErrorCode.RATE_LIMITED`).
+
+class PermissionDeniedError(WineApiError):
+    status_code = 403
+    code = ErrorCode.FORBIDDEN
+    message = "API key does not grant access to this resource"
+# S10.3a: crea `PermissionDeniedError` (403, `ErrorCode.FORBIDDEN`).
+
+class RateLimitExceededError(WineApiError):
+    status_code = 429
+    code = ErrorCode.RATE_LIMITED
+    message = "Rate limit exceeded; retry after the indicated seconds"
+
+    def __init__(self, retry_after: int, limit: int | None = None) -> None:
+        headers = {
+            "Retry-After": str(retry_after),
+            "X-RateLimit-Remaining": "0",
+        }
+        if limit is not None:
+            headers["X-RateLimit-Limit"] = str(limit)
+        super().__init__(headers=headers)
+        self.retry_after = retry_after
+# S10.4a: crea `RateLimitExceededError` (429, `ErrorCode.RATE_LIMITED`).
 # Recibe los segundos de espera y produce `Retry-After` (entero, en segundos)
 # y, si quieres, `X-RateLimit-Limit` y `X-RateLimit-Remaining: 0`.
 
@@ -60,6 +88,7 @@ def error_response(
     code: ErrorCode,
     message: str,
     fields: list[FieldError] | None = None,
+    headers: dict[str, str] | None = None
 ) -> JSONResponse:
     """Construye el sobre de error; `fields` desaparece si no aplica."""
 
@@ -71,7 +100,7 @@ def error_response(
     return JSONResponse(
         status_code=status_code,
         content=body.model_dump(mode="json", exclude_none=True),
-        headers={REQUEST_ID_HEADER: request_id},
+        headers={**(headers or {}), REQUEST_ID_HEADER: request_id}
     )
 
 
@@ -104,7 +133,13 @@ async def handle_validation_error(
 
 
 async def handle_api_error(request: Request, exc: WineApiError) -> JSONResponse:
-    return error_response(request, exc.status_code, exc.code, exc.message)
+    return error_response(
+        request,
+        exc.status_code,
+        exc.code,
+        exc.message,
+        headers=exc.headers
+    )
 
 
 async def handle_http_exception(
