@@ -1,9 +1,12 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Depends
+
+from wine_api.security import authenticate_client, require_scope
 
 from wine_api.dependencies import PredictorDep, RequestIdDep
+from wine_api.rate_limit import enforce_rate_limit
 from wine_api.schemas import (
     VALID_FEATURES_EXAMPLE,
     ErrorResponse,
@@ -30,10 +33,10 @@ PREDICTION_EXAMPLES = {
     },
 }
 
-# TODO S10.2f: protege TODAS las operaciones de este router declarando la
+# S10.2f: protege TODAS las operaciones de este router declarando la
 # autenticación en `dependencies=[...]` del `APIRouter` (no en cada ruta ni en
 # `include_router()`). ¿Qué ventaja tiene declararla una sola vez aquí?
-# TODO S10.3c: sustituye la autenticación a secas por `require_scope("predict")`.
+# S10.3c: sustituye la autenticación a secas por `require_scope("predict")`.
 # TODO S10.4d: añade `enforce_rate_limit` DESPUÉS del scope: FastAPI resuelve
 # las dependencias en el orden en que las declaras.
 # TODO S10.6a: documenta en `responses=` los 401, 403 y 429 con `ErrorResponse`
@@ -42,11 +45,33 @@ PREDICTION_EXAMPLES = {
 router = APIRouter(
     prefix="/v1/predictions",
     tags=["predictions"],
+    dependencies=[
+        Depends(require_scope("predict")),
+        Depends(enforce_rate_limit),
+    ],
     responses={
         400: {"model": ErrorResponse, "description": "El cuerpo no es JSON válido."},
+        401: {
+            "model": ErrorResponse,
+            "description": "Falta `X-API-Key` o no corresponde a ningún cliente.",
+        },
+        403: {
+            "model": ErrorResponse,
+            "description": "La clave es válida pero no tiene el scope `predict`.",
+        },
         422: {
             "model": ErrorResponse,
             "description": "JSON válido que incumple campos, tipos o rangos.",
+        },
+        429: {
+            "model": ErrorResponse,
+            "description": "Cuota por minuto agotada; reintenta tras `Retry-After`.",
+            "headers": {
+                "Retry-After": {
+                    "description": "Segundos enteros hasta que se reabre la ventana.",
+                    "schema": {"type": "integer"},
+                },
+            },
         },
         503: {"model": ErrorResponse, "description": "El modelo no está cargado."},
     },
